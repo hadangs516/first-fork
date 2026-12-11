@@ -63,6 +63,17 @@ What it does **not** show: that students learn more. That needs a classroom comp
 - **No grading, no storage.** Nothing is saved, nothing is uploaded, there is no account. A wrong step is a question to ask, not a score to record.
 - **English interface.** The problem set is Korean high-school mathematics translated into English; a Korean interface is the obvious next translation.
 
+### Known failure cases (observed, not hypothetical)
+
+| Input | What happens |
+| --- | --- |
+| A line doing two operations at once (`2x − 5 = 7 → x = 6`) | matches nothing; reported as "not a step I can check" instead of being decomposed |
+| Equivalent algebra in an unusual order (dividing before collecting terms) | leaves the authored path; a fork a teacher may disagree with |
+| Free-form prose ("then I moved the five over") | not parsed |
+| A correct line in another notation (`abs(2x − 5)` for `\|2x − 5\|`) | fails to match |
+
+Each is fixed by adding an alias to the step's pattern list — which is why the teacher tab exposes the patterns instead of hiding them.
+
 ## Next
 
 1. **A re-attempt log**: after the question, the student fixes the line and resubmits — the same fork should not reappear. Counting "forks resolved without revealing the answer" is a measurable outcome.
