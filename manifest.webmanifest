@@ -1,0 +1,12 @@
+{
+  "name": "First Fork — the step where the reasoning branched",
+  "short_name": "First Fork",
+  "description": "Reads a student's solution step by step, finds the first line where the reasoning leaves the valid path, and returns one diagnostic question. Never the answer.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef2f6",
+  "theme_color": "#1f4e79",
+  "lang": "en",
+  "icons": [{ "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

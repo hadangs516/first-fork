@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="First Fork">
+  <rect width="128" height="128" rx="14" fill="#eef2f6"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M22 104 L56 62" stroke="#1f4e79" stroke-width="7"/>
+    <path d="M56 62 L96 20" stroke="#a15c07" stroke-width="7"/>
+    <path d="M56 62 L100 104" stroke="#a15c07" stroke-width="7" stroke-dasharray="10 8"/>
+  </g>
+  <circle cx="56" cy="62" r="9" fill="#a15c07"/>
+</svg>

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>First Fork — the step where the reasoning branched</title>
+<meta name="description" content="First Fork reads a student's solution step by step, finds the first line where the reasoning leaves the valid path, and returns one diagnostic question. It never shows the answer." />
+<meta name="theme-color" content="#eef2f6" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div class="sheet">
+
+  <header class="top">
+    <div class="mark">
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="mark__svg">
+        <path d="M6 40 L20 24 L28 28" stroke="#1f4e79" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M20 24 L34 8" stroke="#a15c07" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M20 24 L32 40" stroke="#a15c07" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="5 5"/>
+        <circle cx="20" cy="24" r="4.5" fill="#a15c07"/>
+      </svg>
+      <div>
+        <h1>FIRST FORK</h1>
+        <p>the step where the reasoning branched</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Modes">
+      <button role="tab" aria-selected="true" data-mode="solve" id="tab-solve">Solve</button>
+      <button role="tab" aria-selected="false" data-mode="author" id="tab-author">For teachers</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- SOLVE -->
+    <section id="mode-solve" class="mode">
+      <div class="grid">
+        <div class="col">
+          <div class="panel prompt-panel">
+            <div class="panel-head">
+              <span class="eyebrow">Problem</span>
+              <div class="chips" id="chips" role="tablist" aria-label="Problem set"></div>
+            </div>
+            <p class="prompt" id="prompt">—</p>
+            <p class="note" id="note"></p>
+            <p class="rule">The answer is never shown here. That is the point.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <label class="eyebrow" for="solution">Your solution, one step per line</label>
+              <div class="tools">
+                <button class="ghost" id="sample" type="button">Load a wrong solution</button>
+                <button class="ghost" id="clear" type="button">Clear</button>
+              </div>
+            </div>
+            <div class="editor">
+              <div class="gutter" id="gutter" aria-hidden="true">1</div>
+              <textarea id="solution" spellcheck="false" autocomplete="off" placeholder="|2x − 5| = 7&#10;2x − 5 = 7&#10;2x = 12&#10;x = 6"></textarea>
+            </div>
+            <div class="submit-row">
+              <button id="diagnose" type="button" class="primary">Find the first fork</button>
+              <span class="kbd">⌘ / Ctrl + Enter</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="panel result-panel" id="result" aria-live="polite">
+            <div class="empty-state" id="emptyState">
+              <p class="empty-title">No diagnosis yet</p>
+              <p>Paste your worked solution on the left. First Fork will hold your path against the valid one and stop at the first line that leaves it.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="map-section">
+        <div class="sec-head">
+          <h2>THE PATH</h2>
+          <span class="hint">the valid route, your lines underneath, and the branch point</span>
+        </div>
+        <div class="map" id="map"></div>
+      </section>
+
+      <section class="why">
+        <div class="why-col">
+          <h2>WHY THIS TOOL EXISTS</h2>
+          <p>When a solution is wrong, the correction students receive is usually the correct solution. They read it, they agree with it, and their own error is never located — so the same error survives the next test. The earlier a misconception is found, the cheaper it is to remove.</p>
+          <p>First Fork refuses to answer. It returns the first step where the path diverged, and one question aimed at that step, so the correction is something the student does rather than something they watch.</p>
+        </div>
+        <div class="why-col">
+          <h2>WHAT IT DOES NOT DO</h2>
+          <p>It checks the problems in its library, not any problem you type. Step graphs are authored — by a teacher, or by me for these six. The 'For teachers' tab takes a graph in JSON so the same engine runs on a new problem without touching code.</p>
+          <p>It is not a grader. A wrong step is a question to ask, not a score.</p>
+        </div>
+      </section>
+    </section>
+
+    <!-- AUTHOR -->
+    <section id="mode-author" class="mode" hidden>
+      <div class="grid">
+        <div class="col">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="eyebrow">Step graph (JSON)</span>
+              <div class="tools">
+                <button class="ghost" id="loadTemplate" type="button">Load template</button>
+                <button class="ghost" id="downloadGraph" type="button">Download</button>
+              </div>
+            </div>
+            <textarea id="graphJson" class="code" spellcheck="false"></textarea>
+            <div class="submit-row">
+              <button id="applyGraph" type="button" class="primary">Validate &amp; run</button>
+              <span id="graphStatus" class="status"></span>
+            </div>
+            <p class="small">A step is <code>{ id, text, match: [regex…], next: [ids], start?, terminal?, wrong?, ask, extend? }</code>. Patterns run against the line with spaces removed and <code>or</code> / <code>,</code> turned into <code>|</code>.</p>
+          </div>
+        </div>
+        <div class="col">
+          <div class="panel">
+            <div class="panel-head"><span class="eyebrow">Try it</span></div>
+            <label class="small" for="authorText">A student's solution for your graph</label>
+            <textarea id="authorText" class="code short" spellcheck="false"></textarea>
+            <div class="submit-row"><button id="authorRun" type="button" class="primary">Diagnose</button></div>
+            <div id="authorResult" class="author-result"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Built by 한지유 (Jiyu Han) · ConstructEd 2026 · no account, no server, no analytics</span>
+    <a href="tests.html" target="_blank" rel="noopener">engine tests</a>
+    <a href="https://github.com/hadangs516/first-fork" target="_blank" rel="noopener">source</a>
+  </footer>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

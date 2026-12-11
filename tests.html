@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>First Fork — engine tests &amp; evaluation</title>
+<style>
+  body { font-family: "JetBrains Mono", ui-monospace, monospace; background:#eef2f6; color:#0f1c2b; margin:0; padding:30px 18px 60px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 20px; letter-spacing:.14em; margin: 0 0 4px; }
+  p.lead { font-size: 13px; color:#56677a; margin:0 0 18px; }
+  a { color:#1f4e79; }
+  .verdict { display:flex; gap:16px; align-items:center; padding:14px 16px; background:#fff; border:1px solid rgba(15,28,43,.14); margin:16px 0 22px; }
+  .stamp { font-size:12px; letter-spacing:.14em; padding:6px 10px; border:2px solid; border-radius:3px; transform:rotate(-4deg); }
+  .ok { color:#0f766e; border-color:#0f766e; }
+  .bad { color:#a15c07; border-color:#a15c07; }
+  .verdict b { font-size:16px; }
+  .verdict .meta { font-size:12px; color:#56677a; margin-top:3px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; background:#fff; }
+  th, td { text-align:left; padding:7px 9px; border-bottom:1px solid rgba(15,28,43,.1); vertical-align:top; }
+  th { font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:#56677a; border-bottom:1px solid rgba(15,28,43,.4); }
+  td.res { white-space:nowrap; }
+  .pill { font-size:10.5px; padding:2px 7px; border-radius:2px; border:1px solid; }
+  .pill.pass { color:#0f766e; border-color:#0f766e; }
+  .pill.fail { color:#a15c07; border-color:#a15c07; background:#f6e7cf; }
+  h2 { font-size:13px; letter-spacing:.14em; margin:28px 0 8px; }
+  .note { font-size:12.5px; color:#56677a; max-width:720px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>FIRST FORK / ENGINE TESTS</h1>
+  <p class="lead">Every assertion runs here in your browser against <code>js/engine.js</code> and <code>js/problems.js</code>. No build step, no network. <a href="./index.html">← back to the tool</a></p>
+
+  <div id="summary"></div>
+
+  <h2>1 · LABELLED EVALUATION SET</h2>
+  <p class="note">Each row is a solution written the way a student would write it, with the diagnosis I expect in advance.
+  This is the evaluation the tool can honestly make about itself: does the engine put the fork on the line where a teacher would put it?</p>
+  <table id="cases">
+    <thead><tr><th>#</th><th>Problem</th><th>Case</th><th>Expected</th><th>Got</th><th>Result</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <h2>2 · UNIT ASSERTIONS</h2>
+  <table id="units">
+    <thead><tr><th>#</th><th>Assertion</th><th>Detail</th><th>Result</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <h2>WHAT THIS DOES AND DOES NOT SHOW</h2>
+  <p class="note">It shows that the step matcher and the fork finder behave as specified on a labelled set, including misconception branches and unfinished solutions.
+  It does not show that students learn more with the tool — that needs a classroom comparison, which is the next step listed in the write-up. The set is small and authored by the same person who wrote the step graphs, so it measures consistency, not teaching effect.</p>
+</div>
+
+<script type="module">
+import { diagnose, canonicalPath, validateProblem, normalise, splitLines } from "./js/engine.js";
+import { PROBLEMS, byId } from "./js/problems.js";
+
+let pass = 0, fail = 0;
+
+/* ---------- evaluation cases ---------- */
+const CASES = [
+  ["abs-eq", "correct, both cases", "|2x - 5| = 7\n2x - 5 = 7 or 2x - 5 = -7\n2x = 12 or 2x = 2\nx = 6 or x = 1", "complete", null],
+  ["abs-eq", "drops the negative case", "|2x - 5| = 7\n2x - 5 = 7", "fork", 1],
+  ["abs-eq", "unrecognised squaring", "|2x - 5| = 7\n(2x - 5)^2 = 49", "fork", 1],
+  ["abs-eq", "answers before solving", "|2x - 5| = 7\nx = 6 or x = 1", "fork", 1],
+  ["abs-eq", "one case finished only", "|2x - 5| = 7\n2x - 5 = 7 or 2x - 5 = -7\n2x = 12 or 2x = 2", "incomplete", null],
+
+  ["quad-factor", "correct", "x^2 - 5x + 6 = 0\n(x - 2)(x - 3) = 0\nx = 2 or x = 3", "complete", null],
+  ["quad-factor", "wrong signs in the brackets", "x^2 - 5x + 6 = 0\n(x + 2)(x + 3) = 0", "fork", 1],
+  ["quad-factor", "stops before the roots", "x^2 - 5x + 6 = 0\n(x - 2)(x - 3) = 0", "incomplete", null],
+
+  ["ineq-neg", "correct (sign flipped)", "-2x + 3 > 7\n-2x > 4\nx < -2", "complete", null],
+  ["ineq-neg", "forgets to flip", "-2x + 3 > 7\n-2x > 4\nx > -2", "fork", 2],
+  ["ineq-neg", "stops at the coefficient", "-2x + 3 > 7\n-2x > 4", "incomplete", null],
+
+  ["exp-eq", "correct", "2^(x+1) = 8\n2^(x+1) = 2^3\nx + 1 = 3\nx = 2", "complete", null],
+  ["exp-eq", "distributes the exponent", "2^(x+1) = 8\n2^x + 2 = 8", "fork", 1],
+
+  ["factor-split", "correct", "2x^2 - 7x + 3\n2x^2 - 6x - x + 3\n2x(x - 3) - (x - 3)\n(2x - 1)(x - 3)", "complete", null],
+  ["factor-split", "sign lost when factoring −", "2x^2 - 7x + 3\n2x^2 - 6x - x + 3\n2x(x - 3) - (x + 3)", "fork", 2],
+
+  ["quad-ineq", "correct (outside the roots)", "x^2 - 4x - 5 >= 0\n(x - 5)(x + 1) >= 0\nx <= -1 or x >= 5", "complete", null],
+  ["quad-ineq", "interval instead of union", "x^2 - 4x - 5 >= 0\n(x - 5)(x + 1) >= 0\n-1 <= x <= 5", "fork", 2],
+  ["quad-ineq", "stops at the factored form", "x^2 - 4x - 5 >= 0\n(x - 5)(x + 1) >= 0", "incomplete", null],
+];
+
+const tbody = document.querySelector("#cases tbody");
+let n = 0;
+for (const [pid, label, text, wantStatus, wantFork] of CASES) {
+  n++;
+  const p = byId(pid);
+  const d = diagnose(p, text);
+  const ok = d.status === wantStatus && (wantFork == null || d.forkIndex === wantFork);
+  ok ? pass++ : fail++;
+  const tr = document.createElement("tr");
+  const got = d.status + (d.forkIndex != null ? ` @${d.forkIndex + 1}` : "");
+  const expected = wantStatus + (wantFork != null ? ` @${wantFork + 1}` : "");
+  tr.innerHTML = `<td>${n}</td><td>${p.unit}<br><span style="color:#56677a">${pid}</span></td><td>${label}</td>
+    <td class="res">${expected}</td><td class="res">${got}</td>
+    <td class="res"><span class="pill ${ok ? "pass" : "fail"}">${ok ? "PASS" : "FAIL"}</span></td>`;
+  tbody.append(tr);
+}
+
+/* ---------- unit assertions ---------- */
+const units = [];
+const T = (name, cond, detail = "") => units.push([name, !!cond, detail]);
+
+for (const p of PROBLEMS) T(`problem ${p.id}: graph is valid`, validateProblem(p).length === 0, validateProblem(p).join("; "));
+
+T("normalise strips spaces and unifies the minus", normalise("2x − 5 = 7") === "2x-5=7", normalise("2x − 5 = 7"));
+T("normalise turns 'or' into a case separator", normalise("x = 6 or x = 1") === "x=6|x=1", normalise("x = 6 or x = 1"));
+T("normalise accepts Korean 또는", normalise("x = 6 또는 x = 1") === "x=6|x=1");
+T("normalise strips numbering", normalise("3) x = 2") === "x=2", normalise("3) x = 2"));
+T("normalise maps ≤ to <=", normalise("x ≤ -1") === "x<=-1");
+T("splitLines drops blanks and bare 'therefore'", splitLines("a\n\n  \ntherefore\nb").length === 2);
+T("splitLines keeps every real step", splitLines("1\n2\n3").length === 3);
+
+const d1 = diagnose(byId("abs-eq"), "");
+T("empty input is reported as empty", d1.status === "empty");
+
+const d2 = diagnose(byId("abs-eq"), "|2x-5|=7\n|2x - 5| = 7\n2x-5=7 or 2x-5=-7\n2x=12 or 2x=2\nx=6 or x=1");
+T("a repeated valid line is ignored", d2.status === "complete", d2.status);
+
+const d3 = diagnose(byId("quad-ineq"), "x^2 - 4x - 5 >= 0\n(x - 5)(x + 1) >= 0\n-1 <= x <= 5");
+T("the fork question comes from the misconception, not the answer",
+  /between|≥ 0|negative/i.test(d3.question || ""), (d3.question || "").slice(0, 60));
+T("no answer text leaks into the response", !/x<=-1|x>=5|x < -1|x > 5/.test(JSON.stringify(d3.question)));
+
+T("every problem has exactly one start", PROBLEMS.every((p) => p.steps.filter((s) => s.start).length === 1));
+T("canonical path ends on a terminal step", PROBLEMS.every((p) => { const c = canonicalPath(p); return c[c.length - 1].terminal; }));
+T("every canonical step is reachable", PROBLEMS.every((p) => canonicalPath(p).length === p.steps.filter((s) => !s.wrong).length));
+
+const ub = document.querySelector("#units tbody");
+units.forEach(([name, ok, detail], i) => {
+  ok ? pass++ : fail++;
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td>${i + 1}</td><td>${name}</td><td>${detail}</td>
+    <td class="res"><span class="pill ${ok ? "pass" : "fail"}">${ok ? "PASS" : "FAIL"}</span></td>`;
+  ub.append(tr);
+});
+
+document.querySelector("#summary").innerHTML =
+  `<div class="verdict"><span class="stamp ${fail ? "bad" : "ok"}">${fail ? "FAILED" : "ALL PASS"}</span>
+   <div><b>${pass} assertions passed, ${fail} failed</b>
+   <div class="meta">${CASES.length} labelled solutions · ${PROBLEMS.length} problems · run ${new Date().toLocaleTimeString()}</div></div></div>`;
+</script>
+</body>
+</html>
