@@ -2,7 +2,7 @@
 
 **A wrong answer is not where learning stops. It is where the useful question begins — and the usual correction skips it.**
 
-Live: **https://hadangs516.github.io/first-fork/** · Engine tests: **/tests.html**
+Live: **https://hadangs516.github.io/first-fork/** · Engine tests: **/tests.html** · Demo (1:14): **https://youtu.be/Q1wYZmj4ON0**
 
 First Fork reads a student's solution one step per line, finds the **first line where the reasoning leaves the valid path**, and returns **one diagnostic question** aimed at that step. It never shows the answer.
 

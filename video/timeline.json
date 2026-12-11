@@ -1,0 +1,29 @@
+{
+ "scenes": [
+  {
+   "id": "s1",
+   "caption": "The correction shows the right steps. It never finds the wrong one.",
+   "start": 3.2,
+   "end": 19.184
+  },
+  {
+   "id": "s2",
+   "caption": "One question at the first line that leaves the path.",
+   "start": 19.184,
+   "end": 41.184
+  },
+  {
+   "id": "s3",
+   "caption": "Unfinished is not wrong. The question extends the path.",
+   "start": 41.184,
+   "end": 52.728
+  },
+  {
+   "id": "s4",
+   "caption": "38 assertions pass. No answer, the next move.",
+   "start": 52.728,
+   "end": 70.704
+  }
+ ],
+ "total": 73.704
+}
