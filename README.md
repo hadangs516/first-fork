@@ -30,6 +30,11 @@ Three outcomes, and all three are useful:
 - **Stops early** — every line is on the valid path but the solution is unfinished. The question is the one that extends it: *"The roots are −1 and 5. What happens to the sign of the product between them?"*
 - **Path holds** — the solution reaches the last step. The app does not congratulate; it asks the student to change one line deliberately and check whether the tool catches it. Understanding is demonstrated by detecting an error, not by producing a right answer.
 
+Two badges exist so that the tool never calls something wrong when it cannot read it:
+
+- **Show the step** — the student jumped forward along the valid path and left a step out. Not an error, but the missing step is where the work has to appear.
+- **Can't check yet** — no step matches that line. It may well be correct in a notation the matcher does not know, so it is reported as unreadable, not as a fork. A solution may also start below the problem statement; the first line is then accepted as a starting point.
+
 ### For teachers
 
 Step graphs are data, not code. The **For teachers** tab takes a graph in JSON (`id`, `text`, `match` patterns, `next`, `start`, `terminal`, `wrong`, `ask`, `extend`), validates it, and runs the same engine on a student's solution. Six worked problems ship with the app (absolute value, factoring, inequalities, exponentials, splitting the middle term, a quadratic inequality); a teacher can add a seventh without touching the engine.
@@ -37,20 +42,30 @@ Step graphs are data, not code. The **For teachers** tab takes a graph in JSON (
 ## How it works
 
 ```
-line → normalise → match a step → is it reachable from where we are?
-                                        ├── yes, valid   → continue
-                                        ├── yes, but the step is a known misconception → FORK
-                                        ├── no step matches → FORK (unrecognised)
-                                        └── a step out of order → FORK (out of order)
+line → normalise → match a step
+   │
+   ├── no step matches (and the walk has begun)?
+   │        → CAN'T CHECK YET (unreadable) — never called wrong
+   │
+   ├── first line, below the statement → accepted as a starting point
+   │
+   ├── the next step on the valid path → continue
+   │
+   ├── further ahead on the valid path → SHOW THE STEP (a skipped step,
+   │        not an error; the walk counts it and keeps going)
+   │
+   ├── a step that is a known misconception → FIRST FORK
+   │
+   └── a step that is neither ahead nor next → FIRST FORK (out of order)
 ```
 
-The whole engine is 120 lines of plain JavaScript in `js/engine.js`, with no model, no service, no network. That is a deliberate design choice: a diagnosis a student cannot inspect is another answer to take on faith, and the point of this tool is to move authority back to the learner and the teacher.
+The whole engine is under 200 lines of plain JavaScript in `js/engine.js`, with no model, no service, no network. That is a deliberate design choice: a diagnosis a student cannot inspect is another answer to take on faith, and the point of this tool is to move authority back to the learner and the teacher.
 
 Normalisation is what makes the matching usable: spacing, unicode minus, `≤`, `²`, numbering, and `or` / `또는` / `,` between cases are all collapsed before matching, so "x = 6 or x = 1", "x=6, x=1" and "① x=6 또는 x=1" are the same step to the engine.
 
 ## Evaluation
 
-`/tests.html` runs **38 assertions** in the browser: 18 labelled student solutions (correct, misconception, unfinished, out-of-order, unrecognised) across the 6 problems, plus unit assertions on the matcher and graph validation. The labelled set is written before the expectations, and each case states the fork index it should produce.
+`/tests.html` runs **52 assertions** in the browser: 22 labelled student solutions (correct, ±7 shorthand, statement line left out, skipped step, misconception, unfinished, out-of-order, unrecognised) across the 6 problems, plus unit assertions on the matcher, the valid-path search and graph validation. The labelled set is written before the expectations, and each case states the status and fork index it should produce.
 
 What this shows: the engine puts the fork on the line where a teacher would put it, consistently, including on the three misconception branches and on unfinished work.
 
@@ -59,7 +74,7 @@ What it does **not** show: that students learn more. That needs a classroom comp
 ## Honest limits
 
 - **Six problems, hand-authored.** The engine is general, the library is not. A problem without a step graph cannot be checked. This is the main limitation and it is the reason the teacher tab exists.
-- **Pattern matching, not a solver.** An unusual but correct line can fail to match; the app reports that line as a fork with "not a step I can check", which is honest but not perfect.
+- **Pattern matching, not a solver.** An unusual but correct line can fail to match; the app reports that line as "can't check yet" rather than pretending it is wrong — honest, but not a diagnosis.
 - **No grading, no storage.** Nothing is saved, nothing is uploaded, there is no account. A wrong step is a question to ask, not a score to record.
 - **English interface.** The problem set is Korean high-school mathematics translated into English; a Korean interface is the obvious next translation.
 
@@ -67,7 +82,7 @@ What it does **not** show: that students learn more. That needs a classroom comp
 
 | Input | What happens |
 | --- | --- |
-| A line doing two operations at once (`2x − 5 = 7 → x = 6`) | matches nothing; reported as "not a step I can check" instead of being decomposed |
+| A line doing two operations at once (`2x − 5 = 7 → x = 6`) | matches nothing; reported as "can't check yet" instead of being decomposed |
 | Equivalent algebra in an unusual order (dividing before collecting terms) | leaves the authored path; a fork a teacher may disagree with |
 | Free-form prose ("then I moved the five over") | not parsed |
 | A correct line in another notation (`abs(2x − 5)` for `\|2x − 5\|`) | fails to match |
@@ -87,7 +102,7 @@ Vanilla JavaScript ES modules, hand-written CSS, self-hosted fonts, a service wo
 
 ### AI use (disclosed)
 
-Built by **한지유 (Jiyu Han)**, a 16-year-old high-school student in Pohang, South Korea. AI coding assistants were used for parts of the CSS and the test-page scaffolding, and for editing this text. The idea, the step graphs, the decision that the tool must never reveal the answer, and the evaluation design are mine. ConstructEd 2026 states that AI use is permitted and disclosure is encouraged; this is that disclosure, also repeated on the Devpost submission.
+Built by **한지유 (Jiyu Han)**, a 16-year-old high-school student in Pohang, South Korea. AI coding assistants were used for parts of the CSS and the test-page scaffolding, and for editing this text. The demo video's narration is synthesized speech (the `edge-tts` Microsoft neural voice `en-US-AndrewNeural`), scripted by the author and generated, not recorded by a human; the session it shows is a real recorded browser session. The idea, the step graphs, the decision that the tool must never reveal the answer, and the evaluation design are mine. ConstructEd 2026 states that AI use is permitted and disclosure is encouraged; this is that disclosure, also repeated on the Devpost submission.
 
 ## Run it
 

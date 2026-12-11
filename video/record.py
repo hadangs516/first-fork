@@ -1,7 +1,7 @@
 """Record the First Fork demo in sync with the narration."""
 import functools, http.server, socketserver, threading, time, os, json, subprocess
 
-ROOT = "/workspace/work/p340-firstfork"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "video")
 PORT = 8112
 PADS = {"s1": 6.0, "s2": 7.0, "s3": 4.2, "s4": 6.0}

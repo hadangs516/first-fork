@@ -40,6 +40,34 @@ function stepById(problem, id) {
   return problem.steps.find((s) => s.id === id) || null;
 }
 
+/** The step a solution starts from, or null. */
+export function startStep(problem) {
+  return (problem.steps || []).find((s) => s.start) || null;
+}
+
+/**
+ * Is `toId` ahead of `fromId` along valid edges (never through a misconception)?
+ * @returns {{skipped:number}|null} skipped = valid steps left out on the way
+ */
+export function validPath(problem, fromId, toId) {
+  if (!fromId || !toId || fromId === toId) return null;
+  if (!stepById(problem, fromId) || !stepById(problem, toId)) return null;
+  const queue = [[fromId, 0]];
+  const seen = new Set([fromId]);
+  while (queue.length) {
+    const [id, depth] = queue.shift();
+    const step = stepById(problem, id);
+    for (const nid of step.next || []) {
+      const next = stepById(problem, nid);
+      if (!next || next.wrong || seen.has(nid)) continue;
+      if (nid === toId) return { skipped: depth };
+      seen.add(nid);
+      queue.push([nid, depth + 1]);
+    }
+  }
+  return null;
+}
+
 /**
  * Diagnose a submission.
  * @returns {{
@@ -66,6 +94,8 @@ export function diagnose(problem, text) {
   let forkIndex = null;
   let reason = null;
   let heldStep = null;
+  const skips = [];
+  const start = startStep(problem);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -82,14 +112,27 @@ export function diagnose(problem, text) {
     }
 
     if (current == null) {
-      if (!cand.start) {
+      if (cand.start) {
+        current = cand;
+        walked.push(cand.id);
+        continue;
+      }
+      if (cand.wrong) {
         forkIndex = i;
-        reason = "not-the-start";
+        reason = "misconception";
         heldStep = null;
         continue;
       }
-      current = cand;
-      walked.push(cand.id);
+      // A worked solution often starts below the problem statement: a first
+      // line that sits ahead on the valid path is a starting point, not a fork.
+      if (start && validPath(problem, start.id, cand.id)) {
+        current = cand;
+        walked.push(cand.id);
+        continue;
+      }
+      forkIndex = i;
+      reason = "not-the-start";
+      heldStep = null;
       continue;
     }
 
@@ -107,6 +150,16 @@ export function diagnose(problem, text) {
       continue;
     }
 
+    // A jump forward along the valid path leaves a step out: that is a skipped
+    // step, and the app asks to see it instead of calling it wrong.
+    const ahead = cand.wrong ? null : validPath(problem, current.id, cand.id);
+    if (ahead) {
+      skips.push({ index: i, from: current.id, to: cand.id, skipped: ahead.skipped });
+      current = cand;
+      walked.push(cand.id);
+      continue;
+    }
+
     // the step exists in the graph but is not reachable from where we are
     forkIndex = i;
     reason = cand.wrong ? "misconception" : "out-of-order";
@@ -119,8 +172,22 @@ export function diagnose(problem, text) {
     if (!last) {
       return { status: "empty", steps, forkIndex: null, forkStep: null, heldStep: null, question: null, reason: null, reached: [] };
     }
+    const skip = skips[0] || null;
+    const showStep = skip
+      ? `You went from line ${skip.index} to line ${skip.index + 1} without showing ${skip.skipped === 1 ? "the step" : `the ${skip.skipped} steps`} in between. Write ${skip.skipped === 1 ? "that step" : "those steps"} out, one line each, in symbols.`
+      : null;
     if (last.terminal) {
-      return { status: "complete", steps, forkIndex: null, forkStep: null, heldStep: last, question: null, reason: "complete", reached: walked };
+      return {
+        status: skip ? "skipped" : "complete",
+        steps,
+        forkIndex: null,
+        forkStep: null,
+        heldStep: last,
+        question: showStep,
+        reason: skip ? "skipped" : "complete",
+        reached: walked,
+        skips,
+      };
     }
     return {
       status: "incomplete",
@@ -131,6 +198,7 @@ export function diagnose(problem, text) {
       question: last.extend || "Your last line is correct but the solution stops here. What else does this line allow?",
       reason: "incomplete",
       reached: walked,
+      skips,
     };
   }
 
@@ -146,7 +214,17 @@ export function diagnose(problem, text) {
         : "This line is not a step I can check. What did you do to the previous line, in symbols?"
       : (heldStep && heldStep.ask) || "What did you assume at this line that the previous line does not allow?");
 
-  return { status: "fork", steps, forkIndex, forkStep, heldStep, question, reason, reached: walked };
+  return {
+    status: reason === "unrecognised" ? "unrecognised" : "fork",
+    steps,
+    forkIndex,
+    forkStep,
+    heldStep,
+    question,
+    reason,
+    reached: walked,
+    skips,
+  };
 }
 
 /** The canonical path, for drawing the map. */

@@ -224,6 +224,8 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .badge.held { color: var(--teal); border-color: var(--teal); background: var(--teal-soft); }
 .badge.complete { color: var(--teal); border-color: var(--teal); background: var(--teal-soft); }
 .badge.incomplete { color: var(--blue); border-color: var(--blue); background: var(--blue-soft); }
+.badge.skipped { color: var(--blue); border-color: var(--blue); background: var(--blue-soft); }
+.badge.unknown { color: var(--soft); border-color: var(--soft); background: #eef2f6; }
 .verdict .count { font-size: 12.5px; color: var(--soft); }
 
 .quoted {
@@ -255,6 +257,7 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .inline-steps .t { font-family: var(--mono); font-size: 13.5px; }
 .inline-steps .ok { color: var(--teal); }
 .inline-steps .bad { color: var(--amber); }
+.inline-steps .warn { color: var(--soft); }
 
 /* ---------- map ---------- */
 

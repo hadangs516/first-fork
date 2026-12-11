@@ -72,7 +72,9 @@ function clearResult() {
 
 function badgeFor(d) {
   if (d.status === "complete") return ["complete", "PATH HOLDS"];
+  if (d.status === "skipped") return ["skipped", "SHOW THE STEP"];
   if (d.status === "incomplete") return ["incomplete", "STOPS EARLY"];
+  if (d.status === "unrecognised") return ["unknown", "CAN'T CHECK YET"];
   return ["fork", "FIRST FORK"];
 }
 
@@ -96,6 +98,14 @@ function renderResult(d) {
     html += `<div class="quoted"><span class="ln">${fs.index + 1}</span>${escapeHtml(fs.line)}</div>`;
     html += `<div class="question-label">One question</div><p class="question">${escapeHtml(d.question)}</p>`;
     html += `<div class="after">The answer is not shown here on purpose. Answer the question, change this line, and run the diagnosis again — the next fork is the next thing worth knowing.</div>`;
+  } else if (d.status === "unrecognised") {
+    const fs = d.forkStep;
+    html += `<div class="quoted"><span class="ln">${fs.index + 1}</span>${escapeHtml(fs.line)}</div>`;
+    html += `<div class="question-label">Not wrong — unreadable</div><p class="question">${escapeHtml(d.question)}</p>`;
+    html += `<div class="after">First Fork could not match this line to a step, so it makes no claim about it. Everything above it held. Write this step in symbols and run the diagnosis again.</div>`;
+  } else if (d.status === "skipped") {
+    html += `<div class="question-label">One step to show</div><p class="question">${escapeHtml(d.question)}</p>`;
+    html += `<div class="after">Jumping ahead on the valid path is not an error, but the step you did not write is the one that earns the result. Add it and run again — a checker that guessed what you meant would teach you nothing.</div>`;
   } else if (d.status === "incomplete") {
     html += `<div class="quoted"><span class="ln">${d.steps.length}</span>${escapeHtml(d.steps[d.steps.length - 1].line)}</div>`;
     html += `<div class="question-label">One question</div><p class="question">${escapeHtml(d.question)}</p>`;
@@ -109,8 +119,9 @@ function renderResult(d) {
   html += `<ul class="inline-steps">`;
   for (const s of d.steps) {
     const isFork = d.forkIndex === s.index;
-    const mark = isFork ? "✕" : s.id ? "✓" : "·";
-    const cls2 = isFork ? "bad" : s.id ? "ok" : "";
+    const unreadable = isFork && d.status === "unrecognised";
+    const mark = isFork ? (unreadable ? "?" : "✕") : s.id ? "✓" : "·";
+    const cls2 = isFork ? (unreadable ? "warn" : "bad") : s.id ? "ok" : "";
     html += `<li><span class="n">${s.index + 1}</span><span class="t ${cls2}">${mark} ${escapeHtml(s.line)}</span></li>`;
   }
   html += `</ul>`;

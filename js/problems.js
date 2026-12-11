@@ -25,7 +25,7 @@ export const PROBLEMS = [
       },
       {
         id: "b", text: "2x − 5 = 7  or  2x − 5 = −7", next: ["c"],
-        match: ["^2x-5=7\\|2x-5=-7$", "^2x-5=-7\\|2x-5=7$"],
+        match: ["^2x-5=7\\|2x-5=-7$", "^2x-5=-7\\|2x-5=7$", "^2x-5=±7$", "^2x-5=7,-7$", "^2x-5=-7,7$"],
         ask: "You split the absolute value into cases. What must be true of both cases before you can stop?",
         extend: "You wrote one case. An absolute value of 7 is two numbers, not one.",
       },
@@ -36,9 +36,9 @@ export const PROBLEMS = [
       },
       {
         id: "c", text: "2x = 12  or  2x = 2", next: ["d"],
-        match: ["^2x=12\\|2x=2$", "^2x=2\\|2x=12$"],
-        ask: "Both cases moved the −5 across. Check the sign on each side before dividing.",
-        extend: "Both quadratics are solved? You have two equations, each still to be finished.",
+        match: ["^2x=12\\|2x=2$", "^2x=2\\|2x=12$", "^2x=12,2$", "^2x=2,12$"],
+        ask: "Each case has its own equation now. Finish both, and check the sign on each side.",
+        extend: "Both cases are set up. Each equation still needs finishing.",
       },
       {
         id: "d", text: "x = 6  or  x = 1", terminal: true,
@@ -93,7 +93,7 @@ export const PROBLEMS = [
         ask: "Which operation will isolate x, and what is the sign of the number you are dividing by?",
       },
       {
-        id: "b", text: "−2x > 4", next: ["c", "w1"],
+        id: "b", text: "−2x > 4", next: ["c", "w1", "w2"],
         match: ["^-2x>4$"],
         ask: "You subtracted 3 from both sides. Which side is larger now?",
         extend: "x is still multiplied by −2. One more operation finishes this.",
@@ -104,9 +104,14 @@ export const PROBLEMS = [
         ask: "You divided by −2. What happens to the direction of the inequality when you divide by a negative number?",
       },
       {
+        id: "w2", text: "x ≤ −2", wrong: true,
+        match: ["^x<=-2$"],
+        ask: "Your sign is now ≤, which includes −2 itself. Put x = −2 back into −2x > 4: does it hold? What does that say about ≤ at this boundary?",
+      },
+      {
         id: "c", text: "x < −2", terminal: true,
-        match: ["^x<-2$", "^x<=-2$"],
-        ask: "Test x = −3 and x = 0 in the original inequality. Which one satisfies it?",
+        match: ["^x<-2$"],
+        ask: "Test x = −3 and x = −2 in the original inequality. Which one satisfies it?",
       },
     ],
     sampleWrong: "-2x + 3 > 7\n-2x > 4\nx > -2",
@@ -172,7 +177,7 @@ export const PROBLEMS = [
       {
         id: "w1", text: "2x(x − 3) − (x + 3)", wrong: true,
         match: ["^2x\\(x-3\\)-\\(x\\+3\\)$"],
-        ask: "You took −(x − 3) apart as −x + 3. What is the sign of the constant inside the bracket after you factor out a minus?",
+        ask: "Your bracket says −(x + 3), which expands to −x − 3. The line above ends in +3 — what happens to that sign when you factor −1 out of −x + 3?",
       },
       {
         id: "d", text: "(2x − 1)(x − 3)", terminal: true,

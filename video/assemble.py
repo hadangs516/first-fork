@@ -2,7 +2,7 @@
 import json, os, subprocess, textwrap
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = "/workspace/work/p340-firstfork"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "video")
 W, H = 1280, 800
 APP_H = 720
@@ -12,9 +12,9 @@ BLUE = (31, 78, 121)
 AMBER = (161, 92, 7)
 SOFT = (86, 103, 122)
 
-FB = "/workspace/Pretendard-Bold.otf"
-FR = "/workspace/Pretendard-Regular.otf"
-FS = "/workspace/Pretendard-SemiBold.otf"
+FB = os.environ.get("FONT_BOLD", "Pretendard-Bold.otf")
+FR = os.environ.get("FONT_REGULAR", "Pretendard-Regular.otf")
+FS = os.environ.get("FONT_SEMIBOLD", "Pretendard-SemiBold.otf")
 
 tl = json.load(open(f"{OUT}/timeline.json"))
 scenes = tl["scenes"]

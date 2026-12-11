@@ -1,5 +1,5 @@
 /* First Fork service worker — app shell only. Nothing is uploaded anywhere. */
-const CACHE = "firstfork-v1";
+const CACHE = "firstfork-v2";
 const SHELL = ["./", "./index.html", "./css/style.css", "./js/app.js", "./js/engine.js",
   "./js/problems.js", "./manifest.webmanifest", "./icons/icon.svg", "./tests.html"];
 
